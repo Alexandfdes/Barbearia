@@ -4690,6 +4690,40 @@ a galeria como opcional: abaixo de 3 fotos ela não existe (`src/lib/galeria.ts`
 > endereço muda, e a fila da Asaas para. Na prova, manter o computador acordado e conferir a fila
 > (`interrupted`) antes de cada passo; a URL nova do webhook se troca no painel do sandbox.
 
+> **25/11/2026, noite — a prova EM PRODUÇÃO, com a Asaas do sandbox.** O app de produção recebeu o PR #10
+> (a migration 0023 aplicada, com o backup antes), a `ASAAS_API_KEY` do sandbox, sem `ASAAS_AMBIENTE`, e o
+> `ASAAS_WEBHOOK_TOKEN`; o webhook do sandbox aponta para o painel de produção. O dono fez, guiado:
+>
+> | Teste | Resultado |
+> |---|---|
+> | Cadastro pela landing, no fuso de Manaus (UTC−4) | ✅ |
+> | Aviso de cadastro novo ao operador, sem texto digitado | ✅ |
+> | Aprovação do site: teste até 02/12, contado dela | ✅ |
+> | Cartão no Checkout: `CHECKOUT_PAID` e `SUBSCRIPTION_CREATED`, em dia na volta | ✅ |
+> | Cancelar no teste: no ar até 02/12; `SUBSCRIPTION_DELETED` → "nada muda" | ✅ |
+> | Reativar: primeira cobrança prometida em 03/12; os eventos chegaram fora de ordem e deram certo | ✅ |
+> | O log do app: os cinco eventos com o desfecho certo, nenhum aviso nem erro | ✅ |
+> | Notificações da Asaas ao dono: nenhum e-mail dela chegou | ✅ — responde a pergunta de 23/11 |
+> | O celular digitado sem o 9 | ❌ virava fixo e outra conta — consertado (`PENDENCIAS-ABERTAS.md` §2.73), **ainda não no ar** |
+>
+> A volta do Checkout chegou depois da confirmação, então o selo (`&volta=`) não foi visto — a tela nem
+> precisa gravar a volta nesse caso.
+>
+> **O roteiro que ficou para 26/11/2026**, combinado com o dono:
+> 1. Uma segunda barbearia de teste ("Teste Fila", outro celular com o 9), aprovada pelo operador.
+> 2. O teste dela encerrado há 1 hora — o dono roda no console do Postgres de produção, só nela:
+>    `UPDATE tenants SET trial_ends_at = now() - interval '1 hour' WHERE slug = '<slug>' RETURNING id, status, trial_ends_at;`
+>    A Assinatura passa a dizer "a mensalidade é cobrada hoje".
+> 3. A fila do webhook interrompida no painel do sandbox (Integrações → Webhooks).
+> 4. No Checkout, primeiro o cartão que o sandbox recusa (`5184 0197 4037 3151`) — anotar a mensagem —, depois
+>    o que passa (`5162 3062 1937 8829`).
+> 5. Na volta: o endereço com `&volta=`, "Recebemos o seu cartão", o botão sumido, e a faixa do Início com o dia
+>    em que o site sai do ar.
+> 6. A fila religada: `CHECKOUT_PAID`, `SUBSCRIPTION_CREATED` e o `PAYMENT_CONFIRMED` da cobrança do dia —
+>    a barbearia sai da carência para em dia.
+>
+> Antes dele: o push da `monorepo` (`c191a99` e `1bbb139`, o celular sem o 9), o PR, o merge e o Implantar do app.
+
 > **10/10/2026 — feita no código, NÃO testada no sandbox.** O dono cadastra o cartão no
 > Checkout da Asaas pela tela de assinatura, o webhook mantém a barbearia em dia, e o cancelar
 > existe. As regras moram em `apps/barbearia/src/lib/cobranca.ts`; a API, em `src/lib/asaas.ts`;
