@@ -384,7 +384,7 @@ export interface EventoAsaas {
   event: string;
   checkout?: ObjetoComCliente & { status?: string };
   subscription?: ObjetoComCliente & { nextDueDate?: string; checkoutSession?: string | null; status?: string };
-  payment?: ObjetoComCliente & { subscription?: string | null; status?: string; dueDate?: string };
+  payment?: ObjetoComCliente & { subscription?: string | null; status?: string; dueDate?: string; checkoutSession?: string | null };
   [campo: string]: unknown;
 }
 
@@ -435,7 +435,11 @@ const clienteDoEvento = (e: EventoAsaas) =>
  * evento não escolhe nenhuma. Chutar seria reativar ou atrasar a barbearia errada.
  */
 async function acharBarbearia(tx: Tx, e: EventoAsaas): Promise<{ t: LinhaDaBarbearia | null; ambigua: boolean }> {
-  const checkout = textoOuNulo(e.checkout?.id) ?? textoOuNulo(e.subscription?.checkoutSession);
+  // O pagamento também traz o Checkout que o criou (`payment.checkoutSession`). Na prova em produção
+  // de 07/12/2026, com a fila religada, o PAYMENT_CONFIRMED da primeira mensalidade chegou ANTES do
+  // SUBSCRIPTION_CREATED: sem esta chave, nenhuma casava, e os R$ 100 ficavam "sem barbearia".
+  const checkout = textoOuNulo(e.checkout?.id) ?? textoOuNulo(e.subscription?.checkoutSession)
+    ?? textoOuNulo(e.payment?.checkoutSession);
   const referencia = barbeariaDaReferencia(e.subscription?.externalReference) ?? barbeariaDaReferencia(e.payment?.externalReference);
   const assinatura = textoOuNulo(e.payment?.subscription) ?? textoOuNulo(e.subscription?.id);
   const cliente = clienteDoEvento(e);

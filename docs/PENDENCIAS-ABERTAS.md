@@ -4690,6 +4690,60 @@ a galeria como opcional: abaixo de 3 fotos ela não existe (`src/lib/galeria.ts`
 > endereço muda, e a fila da Asaas para. Na prova, manter o computador acordado e conferir a fila
 > (`interrupted`) antes de cada passo; a URL nova do webhook se troca no painel do sandbox.
 
+> **25/11/2026, noite — a prova EM PRODUÇÃO, com a Asaas do sandbox.** O app de produção recebeu o PR #10
+> (a migration 0023 aplicada, com o backup antes), a `ASAAS_API_KEY` do sandbox, sem `ASAAS_AMBIENTE`, e o
+> `ASAAS_WEBHOOK_TOKEN`; o webhook do sandbox aponta para o painel de produção. O dono fez, guiado:
+>
+> | Teste | Resultado |
+> |---|---|
+> | Cadastro pela landing, no fuso de Manaus (UTC−4) | ✅ |
+> | Aviso de cadastro novo ao operador, sem texto digitado | ✅ |
+> | Aprovação do site: teste até 02/12, contado dela | ✅ |
+> | Cartão no Checkout: `CHECKOUT_PAID` e `SUBSCRIPTION_CREATED`, em dia na volta | ✅ |
+> | Cancelar no teste: no ar até 02/12; `SUBSCRIPTION_DELETED` → "nada muda" | ✅ |
+> | Reativar: primeira cobrança prometida em 03/12; os eventos chegaram fora de ordem e deram certo | ✅ |
+> | O log do app: os cinco eventos com o desfecho certo, nenhum aviso nem erro | ✅ |
+> | Notificações da Asaas ao dono: nenhum e-mail dela chegou | ✅ — responde a pergunta de 23/11 |
+> | O celular digitado sem o 9 | ❌ virava fixo e outra conta — consertado (`PENDENCIAS-ABERTAS.md` §2.73), **ainda não no ar** |
+>
+> A volta do Checkout chegou depois da confirmação, então o selo (`&volta=`) não foi visto — a tela nem
+> precisa gravar a volta nesse caso.
+>
+> **O roteiro que ficou para 26/11/2026**, combinado com o dono:
+> 1. Uma segunda barbearia de teste ("Teste Fila", outro celular com o 9), aprovada pelo operador.
+> 2. O teste dela encerrado há 1 hora — o dono roda no console do Postgres de produção, só nela:
+>    `UPDATE tenants SET trial_ends_at = now() - interval '1 hour' WHERE slug = '<slug>' RETURNING id, status, trial_ends_at;`
+>    A Assinatura passa a dizer "a mensalidade é cobrada hoje".
+> 3. A fila do webhook interrompida no painel do sandbox (Integrações → Webhooks).
+> 4. No Checkout, primeiro o cartão que o sandbox recusa (`5184 0197 4037 3151`) — anotar a mensagem —, depois
+>    o que passa (`5162 3062 1937 8829`).
+> 5. Na volta: o endereço com `&volta=`, "Recebemos o seu cartão", o botão sumido, e a faixa do Início com o dia
+>    em que o site sai do ar.
+> 6. A fila religada: `CHECKOUT_PAID`, `SUBSCRIPTION_CREATED` e o `PAYMENT_CONFIRMED` da cobrança do dia —
+>    a barbearia sai da carência para em dia.
+>
+> Antes dele: o push da `monorepo` (`c191a99` e `1bbb139`, o celular sem o 9), o PR, o merge e o Implantar do app.
+
+> **07/12/2026 — o roteiro "Teste Fila", em produção com o sandbox.** Uma segunda barbearia (a 5), aprovada,
+> com o teste encerrado por SQL; a fila do webhook interrompida no sandbox; o cartão; a fila religada.
+>
+> | Teste | Resultado |
+> |---|---|
+> | Carência pelo teste: faixa e Assinatura dizem "cobrada hoje", no ar até 10/12 | ✅ |
+> | O Checkout com a primeira cobrança no mesmo dia (07/12) | ✅ — responde a pergunta de 23/11 |
+> | O cartão que o sandbox recusa (`5184 0197 4037 3151`): "Pagamento não autorizado. Verifique os dados do cartão de crédito informados e tente novamente." — nada nasce | ✅ |
+> | A volta com a fila parada: o selo `&volta=` chegou, `cartao_voltou_em` gravado, botão e faixa sumidos, o endereço limpo, "fale com o suporte até 09/12 às 15:53" | ✅ — prova o conserto de 25/11 |
+> | A fila religada: `SUBSCRIPTION_CREATED` e `CHECKOUT_PAID` → em dia, a volta apagada | ✅ |
+> | O `PAYMENT_CONFIRMED` da mensalidade do dia chegou ANTES dos outros dois: "sem barbearia" | ❌ consertado no mesmo dia — o pagamento traz o `checkoutSession` (conferido no evento), e a busca passou a usá-lo |
+>
+> E, sem ninguém mexer: a barbearia 4 não teve o cartão cobrado no vencimento (03/12) — **o sandbox não cobra a
+> assinatura sozinho**, marca a cobrança como vencida. Chegou o `PAYMENT_OVERDUE` (04/12) → "atrasada, começa a
+> carência", e o e-mail "a cobrança do cartão não passou" chegou ao dono com a data certa (no ar até 07/12). O
+> `PAYMENT_OVERDUE` de 27/11 "sem barbearia" é da assinatura de teste da máquina do dono (23/11): esperado.
+>
+> **Falta ver:** a barbearia 4 saindo do ar em 08/12 (o e-mail "o site saiu do ar") e, no sandbox, o pagamento
+> de uma cobrança vencida tirando do atraso.
+
 > **10/10/2026 — feita no código, NÃO testada no sandbox.** O dono cadastra o cartão no
 > Checkout da Asaas pela tela de assinatura, o webhook mantém a barbearia em dia, e o cancelar
 > existe. As regras moram em `apps/barbearia/src/lib/cobranca.ts`; a API, em `src/lib/asaas.ts`;

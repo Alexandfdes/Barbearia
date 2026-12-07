@@ -1337,3 +1337,30 @@ describe.skipIf(!TEM_BANCO)('a volta do Checkout que o webhook não confirmou', 
     expect(t.cartao_voltou_em).not.toBeNull();
   });
 });
+
+// ── O pagamento que chega antes da assinatura (prova em produção, 07/12/2026) ──
+//
+// Com a fila do webhook religada, o PAYMENT_CONFIRMED da primeira mensalidade (cobrada no dia, na
+// carência) chegou ANTES do SUBSCRIPTION_CREATED e do CHECKOUT_PAID. A barbearia ainda não conhecia a
+// assinatura nem o cliente, e a referência vem nula: só o `checkoutSession` do pagamento diz de quem é.
+
+describe.skipIf(!TEM_BANCO)('o pagamento que chega antes da assinatura', () => {
+  beforeAll(async () => {
+    await conn`INSERT INTO tenants (id, slug, business_name, status, trial_ends_at, asaas_checkout_ids)
+               VALUES (50, 'pago-antes', 'Pago Antes', 'trial', ${new Date(Date.now() - 60 * 60 * 1000)}, '{chk_pago_antes}')`;
+  });
+
+  it('é achado pelo Checkout do pagamento — e põe em dia', async () => {
+    const r = await enviar({
+      id: 'evt_pago_antes', event: 'PAYMENT_CONFIRMED',
+      payment: {
+        object: 'payment', id: 'pay_pago_antes', customer: 'cus_pago_antes', subscription: 'sub_pago_antes',
+        checkoutSession: 'chk_pago_antes', externalReference: null, value: 100, billingType: 'CREDIT_CARD',
+        status: 'CONFIRMED', dueDate: diaNoFuso(new Date()),
+      },
+    });
+    expect(r).toEqual({ status: 200, corpo: { ok: true } });
+    expect(await desfecho('evt_pago_antes')).toMatchObject({ tenant_id: 50, outcome: 'em dia: a cobrança foi paga' });
+    expect(await linha(50)).toMatchObject({ status: 'active', asaas_subscription_id: 'sub_pago_antes' });
+  });
+});
