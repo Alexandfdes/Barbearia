@@ -4724,6 +4724,26 @@ a galeria como opcional: abaixo de 3 fotos ela não existe (`src/lib/galeria.ts`
 >
 > Antes dele: o push da `monorepo` (`c191a99` e `1bbb139`, o celular sem o 9), o PR, o merge e o Implantar do app.
 
+> **07/12/2026 — o roteiro "Teste Fila", em produção com o sandbox.** Uma segunda barbearia (a 5), aprovada,
+> com o teste encerrado por SQL; a fila do webhook interrompida no sandbox; o cartão; a fila religada.
+>
+> | Teste | Resultado |
+> |---|---|
+> | Carência pelo teste: faixa e Assinatura dizem "cobrada hoje", no ar até 10/12 | ✅ |
+> | O Checkout com a primeira cobrança no mesmo dia (07/12) | ✅ — responde a pergunta de 23/11 |
+> | O cartão que o sandbox recusa (`5184 0197 4037 3151`): "Pagamento não autorizado. Verifique os dados do cartão de crédito informados e tente novamente." — nada nasce | ✅ |
+> | A volta com a fila parada: o selo `&volta=` chegou, `cartao_voltou_em` gravado, botão e faixa sumidos, o endereço limpo, "fale com o suporte até 09/12 às 15:53" | ✅ — prova o conserto de 25/11 |
+> | A fila religada: `SUBSCRIPTION_CREATED` e `CHECKOUT_PAID` → em dia, a volta apagada | ✅ |
+> | O `PAYMENT_CONFIRMED` da mensalidade do dia chegou ANTES dos outros dois: "sem barbearia" | ❌ consertado no mesmo dia — o pagamento traz o `checkoutSession` (conferido no evento), e a busca passou a usá-lo |
+>
+> E, sem ninguém mexer: a barbearia 4 não teve o cartão cobrado no vencimento (03/12) — **o sandbox não cobra a
+> assinatura sozinho**, marca a cobrança como vencida. Chegou o `PAYMENT_OVERDUE` (04/12) → "atrasada, começa a
+> carência", e o e-mail "a cobrança do cartão não passou" chegou ao dono com a data certa (no ar até 07/12). O
+> `PAYMENT_OVERDUE` de 27/11 "sem barbearia" é da assinatura de teste da máquina do dono (23/11): esperado.
+>
+> **Falta ver:** a barbearia 4 saindo do ar em 08/12 (o e-mail "o site saiu do ar") e, no sandbox, o pagamento
+> de uma cobrança vencida tirando do atraso.
+
 > **10/10/2026 — feita no código, NÃO testada no sandbox.** O dono cadastra o cartão no
 > Checkout da Asaas pela tela de assinatura, o webhook mantém a barbearia em dia, e o cancelar
 > existe. As regras moram em `apps/barbearia/src/lib/cobranca.ts`; a API, em `src/lib/asaas.ts`;
